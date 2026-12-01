@@ -15,4 +15,48 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - name: Build the Docker image
-      run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)
+      run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          docker build \
+            -t ${IMAGE_NAME}:${SHORT_SHA} \
+            -t ${IMAGE_NAME}:latest \
+            .
+          docker images ${IMAGE_NAME}
+
+    - name: Run container
+      run: |
+          # Remove any old container with the same name (matters on self-hosted runners)
+          docker rm -f ${CONTAINER_NAME} 2>/dev/null || true
+          docker run -d \
+            --name ${CONTAINER_NAME} \
+            -p ${APP_PORT}:8080 \
+            ${IMAGE_NAME}:latest
+          docker ps --filter "name=${CONTAINER_NAME}"
+
+    - name: Wait for the app to start
+      run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:${APP_PORT}/ > /dev/null; then
+              echo "Petclinic is up after ~$((i * 5))s"
+              exit 0
+            fi
+            echo "Waiting for app... ($i/30)"
+            sleep 5
+          done
+          echo "App did not start in time"
+          docker logs ${CONTAINER_NAME}
+          exit 1
+
+    - name: Smoke test
+      run: |
+          curl -sf http://localhost:${APP_PORT}/ | grep -i "petclinic"
+          curl -sf http://localhost:${APP_PORT}/vets.html > /dev/null && echo "Vets page OK"
+
+    - name: Show container logs
+        if: always()
+        run: docker logs ${CONTAINER_NAME} || true
+
+    - name: Stop and remove container
+        if: always()
+        run: docker rm -f ${CONTAINER_NAME} || true
+
