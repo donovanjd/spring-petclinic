@@ -53,10 +53,10 @@ jobs:
           curl -sf http://localhost:${APP_PORT}/vets.html > /dev/null && echo "Vets page OK"
 
     - name: Show container logs
-        if: always()
-        run: docker logs ${CONTAINER_NAME} || true
+      if: always()
+      run: docker logs ${CONTAINER_NAME} || true
 
     - name: Stop and remove container
-        if: always()
-        run: docker rm -f ${CONTAINER_NAME} || true
+      if: always()
+      run: docker rm -f ${CONTAINER_NAME} || true
 
