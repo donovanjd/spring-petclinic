@@ -1,0 +1,17 @@
+<settings>
+  <servers>
+    <server>
+      <id>artifactory</id>
+      <username>${env.ARTIFACTORY_USER}</username>
+      <password>${env.ARTIFACTORY_TOKEN}</password>
+    </server>
+  </servers>
+  <mirrors>
+    <mirror>
+      <id>artifactory</id>
+      <name>JFrog proxy for Maven Central</name>
+      <url>https://trialq554rt.jfrog.io/artifactory/petclinic-maven-maven-remote</url>
+      <mirrorOf>*</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>
