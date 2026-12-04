@@ -27,17 +27,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'     # match <java.version> in pom.xml
-          #cache: maven
+          cache: maven
 
       - name: Build jar with Maven
         env:
           ARTIFACTORY_USER: ${{ secrets.ARTIFACTORY_USER }}
           ARTIFACTORY_TOKEN: ${{ secrets.ARTIFACTORY_TOKEN }}
-        run: ./mvnw -B -s .mvn/settings.xml clean package
+        run: ./mvnw -B -s .mvn/settings.xml clean package   #Build with the settings.xml file 
 
       - name: Build Docker image
         run: |
-          SHORT_SHA="${GITHUB_SHA::7}"
+          SHORT_SHA="${GITHUB_SHA::7}" 
           docker build \
             -t ${IMAGE_NAME}:${SHORT_SHA} \
             -t ${IMAGE_NAME}:latest \
@@ -68,7 +68,7 @@ jobs:
           docker logs ${CONTAINER_NAME}
           exit 1
 
-      - name: Smoke test
+      - name: Quick test to verify if the app is running
         run: |
           curl -sf http://localhost:${APP_PORT}/ | grep -i "petclinic"
           curl -sf http://localhost:${APP_PORT}/vets.html > /dev/null && echo "Vets page OK"
@@ -82,7 +82,6 @@ jobs:
         run: docker rm -f ${CONTAINER_NAME} || true
 
       - name: Log in to Artifactory
-        if: github.event_name != 'pull_request'
         env:
           ARTIFACTORY_USER: ${{ secrets.ARTIFACTORY_USER }}
           ARTIFACTORY_TOKEN: ${{ secrets.ARTIFACTORY_TOKEN }}
@@ -93,7 +92,6 @@ jobs:
           echo "$ARTIFACTORY_TOKEN" | docker login "$REGISTRY" -u "$ARTIFACTORY_USER" --password-stdin
 
       - name: Tag and push image
-        if: github.event_name != 'pull_request'
         run: |
           LOCAL="${IMAGE_NAME:-spring-petclinic}"
           REMOTE="${REGISTRY}/${REPO_KEY}/${LOCAL}"
@@ -107,7 +105,7 @@ jobs:
           docker push "${REMOTE}:latest"
 
       - name: Log out of Artifactory
-        if: always() && github.event_name != 'pull_request'
+        if: always() 
         run: docker logout "$REGISTRY" || true
 
       # ---------- Cleanup ----------
@@ -119,4 +117,3 @@ jobs:
       - name: Stop and remove container
         if: always()
         run: docker rm -f "${CONTAINER_NAME}" || true
-
